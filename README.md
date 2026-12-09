@@ -28,7 +28,7 @@ https://github.com/OCB7D2D/UnityAssetExporter.git#upm@master
 
 You may also use a specific version by specifying a release:
 
-https://github.com/OCB7D2D/UnityAssetExporter.git#upm@0.7.0
+https://github.com/OCB7D2D/UnityAssetExporter.git#upm@0.9.2
 
 See https://github.com/OCB7D2D/UnityAssetExporter/branches
 
@@ -55,6 +55,10 @@ you want to export into the `Objects` list.
 Then "Set unity3d resource path" to where the final bundle should
 be stored. Latest version will make this path relative to make it
 easier to copy your unity project around (at least for me).
+
+To export several bundles, select their exporter assets together in the
+Project window and click **Export all unity3d bundles**. Each uses its own
+settings and output path; every selected asset must have a path configured.
 
 ![Selected Assets in Bundle3D](.images/unity-bundle-3d-assets.png)
 
@@ -105,6 +109,12 @@ specific bundle. This is only useful if you load and assign the
 shaders programmatically.
 
 ## Changelog
+
+### Version 0.9.2
+
+- Export multiple selected bundles in one operation
+- Stop batch exports when a bundle build fails
+- Fix asset collection from included folders
 
 ### Version 0.9.1
 
