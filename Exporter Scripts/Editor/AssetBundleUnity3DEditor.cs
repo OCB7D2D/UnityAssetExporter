@@ -14,6 +14,7 @@ namespace UnityAssetExporter
 
     [ExecuteInEditMode]
     [CustomEditor(typeof(AssetBundleUnity3D))]
+    [CanEditMultipleObjects]
     public class AssetBundleUnity3DEditor : Editor
     {
 
@@ -130,6 +131,23 @@ namespace UnityAssetExporter
 
         public override void OnInspectorGUI()
         {
+            if (targets.Length > 1)
+            {
+                var bundles = targets.Cast<AssetBundleUnity3D>().ToArray();
+                bool allHavePaths = bundles.All(bundle => !string.IsNullOrEmpty(bundle.Path));
+                EditorGUILayout.HelpBox(allHavePaths
+                    ? "Each selected bundle will be exported using its own settings."
+                    : "Set a resource path for every selected bundle before exporting.",
+                    allHavePaths ? MessageType.Info : MessageType.Warning);
+                EditorGUI.BeginDisabledGroup(!allHavePaths);
+                bool exportAll = GUILayout.Button("Export all unity3d bundles", GUILayout.Height(48));
+                EditorGUI.EndDisabledGroup();
+                if (exportAll)
+                    foreach (var bundle in bundles)
+                        ExportBundle(bundle);
+                return;
+            }
+
             base.OnInspectorGUI();
 
             var script = (AssetBundleUnity3D)target;
@@ -351,113 +369,7 @@ namespace UnityAssetExporter
             if (GUILayout.Button("Export unity3d resource", GUILayout.Height(48)))
             {
 
-                // By default we export everything in the list
-                UnityEngine.Object[] exports = script.Objects;
-                // If option is set, we try to resolve folder(s)
-                if (script.IncludeAssetsFromFolders)
-                {
-                    var assets = new List<UnityEngine.Object>();
-                    foreach (var obj in script.Objects)
-                        CollectAssets(obj, ref assets,
-                            script.SearchFoldersRecursively);
-                    if (script.DetailedLogging)
-                        foreach (var asset in assets)
-                            Debug.LogFormat(
-                                "  found {0}\n   of type {1}\n",
-                                AssetDatabase.GetAssetPath(asset),
-                                asset.GetType().ToString());
-                    exports = assets.ToArray();
-                }
-
-                /*
-                // Create summary to report to Zilox ;)
-                var aggregated = new SortedDictionary<string, int>();
-                foreach (var asset in exports)
-                {
-                    var type = asset.GetType().ToString();
-                    if (aggregated.ContainsKey(type))
-                        aggregated[type] += 1;
-                    else aggregated.Add(type, 1);
-                }
-                string summary = string.Format(
-                    "Exporting {0} Asset(s)\n",
-                    exports.Length);
-                foreach (var kv in aggregated)
-                {
-                    summary += string.Format("  {0} [{1}]",
-                        kv.Value, kv.Key);
-                }
-                Debug.Log(summary);
-                */
-
-                BuildAssetBundleOptions options = 0;
-
-                if (script.CreateDeterministicAssetBundle) options
-                        |= BuildAssetBundleOptions.DeterministicAssetBundle;
-                if (script.AppendHashToAssetBundleName) options
-                        |= BuildAssetBundleOptions.AppendHashToAssetBundleName;
-
-                if (script.Compression == 1) options
-                        |= BuildAssetBundleOptions.ChunkBasedCompression;
-                if (script.Compression == 2) options
-                        |= BuildAssetBundleOptions.UncompressedAssetBundle;
-
-                // We need to use obsolete function, since new `BuildAssetBundles`
-                // does not allow to store the bundle outside project directory.
-                #pragma warning disable CS0618 //  Type or member is obsolete
-                options |= BuildAssetBundleOptions.CollectDependencies;
-                options |= BuildAssetBundleOptions.CompleteAssets;
-                #pragma warning restore CS0618 //  Type or member is obsolete
-
-                StripShaderVariants.CompiledShaders = 0;
-                StripShaderVariants.StrippedShaders = 0;
-
-                // Create a HashSet to mark APIs we have already exported
-                // Required to avoid exporting the same APIs more than once
-                HashSet<GraphicsDeviceType> seen = new HashSet<GraphicsDeviceType>();
-                if (script.StandaloneWindows) ExportAssetBundle(exports, export,
-                    options, BuildTarget.StandaloneWindows64, script, seen);
-                // Strip everything beside shaders if only shaders get separated
-                if (script.SeparateShaders) exports = exports.Where(
-                    x => typeof(Shader).IsAssignableFrom(x.GetType())).ToArray();
-                // Export platform specific bundles with the given assets
-                if (script.StandaloneMacOSX) ExportAssetBundle(exports,
-                    export, options, BuildTarget.StandaloneOSX, script, seen,
-                    seen.Contains(GraphicsDeviceType.OpenGLCore) ? ".metal" : ".mac");
-                if (script.StandaloneLinux && !(script.StripRedundantAPIs && script.StandaloneWindows))
-                    ExportAssetBundle(exports, export, options, BuildTarget.StandaloneLinux64,
-                        script, seen, seen.Contains(GraphicsDeviceType.Vulkan) ? ".metal" : ".nix");
-
-                if (StripShaderVariants.StrippedShaders + StripShaderVariants.CompiledShaders > 0)
-                    Debug.Log($"Compiled {StripShaderVariants.CompiledShaders} Shader"
-                        + $" Variants, {StripShaderVariants.StrippedShaders} Skipped");
-
-                /* Modern code partially works, but not really suited for our need
-                 * Can't store outside of project directory (we could move it)
-                 * Creates additional index? resource/manifest (could delete it)
-
-                    string[] assets = new string[script.objects.Length];
-                    for (int i = 0; i < script.objects.Length; i++)
-                        assets[i] = AssetDatabase.GetAssetPath(script.objects[i]);
-                    AssetBundleBuild[] builder = new AssetBundleBuild[1];
-                    builder[0] = new AssetBundleBuild();
-                    builder[0].assetNames = assets;
-                    builder[0].assetBundleName = Path.GetFileNameWithoutExtension(script.path);
-                    builder[0].assetBundleVariant = Path.GetExtension(script.path).Substring(1);
-                    AssetBundleBuild[] builds = new AssetBundleBuild[0];
-                    var target = AssetDatabase.GetAssetPath(script);
-                    var dname = Path.GetDirectoryName(target);
-                    var fname = Path.GetFileNameWithoutExtension(target);
-                    var asset_path = Path.Combine(dname, fname);
-                    if (!AssetDatabase.IsValidFolder(asset_path))
-                        AssetDatabase.CreateFolder(dname, fname);
-                    target = Path.Combine(asset_path, Path.GetFileName(script.path));
-                    BuildPipeline.BuildAssetBundles(asset_path, builder,
-                        BuildAssetBundleOptions.StrictMode,
-                        BuildTarget.StandaloneWindows64);
-                    AssetDatabase.Refresh();
-
-                 */
+                ExportBundle(script);
             }
 
             // Render the rest only if path really exists
@@ -469,6 +381,120 @@ namespace UnityAssetExporter
             {
                 EditorUtility.RevealInFinder(export);
             }
+        }
+
+        private void ExportBundle(AssetBundleUnity3D script)
+        {
+            string export = Path.IsPathRooted(script.Path) ? script.Path
+                : Path.Combine(Application.dataPath, script.Path);
+
+            // By default we export everything in the list
+            UnityEngine.Object[] exports = script.Objects;
+            // If option is set, we try to resolve folder(s)
+            if (script.IncludeAssetsFromFolders)
+            {
+                var assets = new List<UnityEngine.Object>();
+                foreach (var obj in script.Objects)
+                    CollectAssets(obj, ref assets,
+                        script.SearchFoldersRecursively);
+                if (script.DetailedLogging)
+                    foreach (var asset in assets)
+                        Debug.LogFormat(
+                            "  found {0}\n   of type {1}\n",
+                            AssetDatabase.GetAssetPath(asset),
+                            asset.GetType().ToString());
+                exports = assets.ToArray();
+            }
+
+            /*
+            // Create summary to report to Zilox ;)
+            var aggregated = new SortedDictionary<string, int>();
+            foreach (var asset in exports)
+            {
+                var type = asset.GetType().ToString();
+                if (aggregated.ContainsKey(type))
+                    aggregated[type] += 1;
+                else aggregated.Add(type, 1);
+            }
+            string summary = string.Format(
+                "Exporting {0} Asset(s)\n",
+                exports.Length);
+            foreach (var kv in aggregated)
+            {
+                summary += string.Format("  {0} [{1}]",
+                    kv.Value, kv.Key);
+            }
+            Debug.Log(summary);
+            */
+
+            BuildAssetBundleOptions options = 0;
+
+            if (script.CreateDeterministicAssetBundle) options
+                    |= BuildAssetBundleOptions.DeterministicAssetBundle;
+            if (script.AppendHashToAssetBundleName) options
+                    |= BuildAssetBundleOptions.AppendHashToAssetBundleName;
+
+            if (script.Compression == 1) options
+                    |= BuildAssetBundleOptions.ChunkBasedCompression;
+            if (script.Compression == 2) options
+                    |= BuildAssetBundleOptions.UncompressedAssetBundle;
+
+            // We need to use obsolete function, since new `BuildAssetBundles`
+            // does not allow to store the bundle outside project directory.
+            #pragma warning disable CS0618 //  Type or member is obsolete
+            options |= BuildAssetBundleOptions.CollectDependencies;
+            options |= BuildAssetBundleOptions.CompleteAssets;
+            #pragma warning restore CS0618 //  Type or member is obsolete
+
+            StripShaderVariants.CompiledShaders = 0;
+            StripShaderVariants.StrippedShaders = 0;
+
+            // Create a HashSet to mark APIs we have already exported
+            // Required to avoid exporting the same APIs more than once
+            HashSet<GraphicsDeviceType> seen = new HashSet<GraphicsDeviceType>();
+            if (script.StandaloneWindows) ExportAssetBundle(exports, export,
+                options, BuildTarget.StandaloneWindows64, script, seen);
+            // Strip everything beside shaders if only shaders get separated
+            if (script.SeparateShaders) exports = exports.Where(
+                x => typeof(Shader).IsAssignableFrom(x.GetType())).ToArray();
+            // Export platform specific bundles with the given assets
+            if (script.StandaloneMacOSX) ExportAssetBundle(exports,
+                export, options, BuildTarget.StandaloneOSX, script, seen,
+                seen.Contains(GraphicsDeviceType.OpenGLCore) ? ".metal" : ".mac");
+            if (script.StandaloneLinux && !(script.StripRedundantAPIs && script.StandaloneWindows))
+                ExportAssetBundle(exports, export, options, BuildTarget.StandaloneLinux64,
+                    script, seen, seen.Contains(GraphicsDeviceType.Vulkan) ? ".metal" : ".nix");
+
+            if (StripShaderVariants.StrippedShaders + StripShaderVariants.CompiledShaders > 0)
+                Debug.Log($"Compiled {StripShaderVariants.CompiledShaders} Shader"
+                    + $" Variants, {StripShaderVariants.StrippedShaders} Skipped");
+
+            /* Modern code partially works, but not really suited for our need
+             * Can't store outside of project directory (we could move it)
+             * Creates additional index? resource/manifest (could delete it)
+
+                string[] assets = new string[script.objects.Length];
+                for (int i = 0; i < script.objects.Length; i++)
+                    assets[i] = AssetDatabase.GetAssetPath(script.objects[i]);
+                AssetBundleBuild[] builder = new AssetBundleBuild[1];
+                builder[0] = new AssetBundleBuild();
+                builder[0].assetNames = assets;
+                builder[0].assetBundleName = Path.GetFileNameWithoutExtension(script.path);
+                builder[0].assetBundleVariant = Path.GetExtension(script.path).Substring(1);
+                AssetBundleBuild[] builds = new AssetBundleBuild[0];
+                var target = AssetDatabase.GetAssetPath(script);
+                var dname = Path.GetDirectoryName(target);
+                var fname = Path.GetFileNameWithoutExtension(target);
+                var asset_path = Path.Combine(dname, fname);
+                if (!AssetDatabase.IsValidFolder(asset_path))
+                    AssetDatabase.CreateFolder(dname, fname);
+                target = Path.Combine(asset_path, Path.GetFileName(script.path));
+                BuildPipeline.BuildAssetBundles(asset_path, builder,
+                    BuildAssetBundleOptions.StrictMode,
+                    BuildTarget.StandaloneWindows64);
+                AssetDatabase.Refresh();
+
+             */
         }
 
         // Export asset bundle for specific platform (with optional suffix)
@@ -542,7 +568,8 @@ namespace UnityAssetExporter
                     }
                 }
                 #pragma warning disable CS0618 // Type or member is obsolete
-                BuildPipeline.BuildAssetBundle(null, exports, path, options, target);
+                if (!BuildPipeline.BuildAssetBundle(null, exports, path, options, target))
+                    throw new InvalidOperationException($"Failed to export bundle {path} for {target}");
                 #pragma warning restore CS0618 // Type or member is obsolete
             }
             finally
