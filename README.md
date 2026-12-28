@@ -1,112 +1,57 @@
 # Unity3D Resource Bundle Multi-Asset Exporter
 
-This package adds two different way to create `unity3d` resource
-bundles. It contains the well known asset exporter script known
-by the 7 Days to Die modding scene, with different options to
-make use of the much faster LZ4 compression more easily.
+Unity package to export `unity3d` asset bundles, for example for 7 Days to Die mods.
+You define the assets, options and path of a bundle once, and update the file with a
+single click. The classic export script of the modding community is included too.
 
-![Exporter Script options](.images/unity-exporter-script-options.png)
+## Installation
 
-And an additional more advanced way to handle `unity3d` resource
-bundles, by defining all assets that go into the resource bundle
-once. You can there also configure various options, e.g. to use
-either LZ4 or LZMA compression, and you only define the save
-location once. Then you just update the export `unity3d`
-bund file on demand by clicking a single button.
-
-![Create Unity3D Bundle Asset](.images/unity-bundle-3d-create.png)
-
-## Use in Unity
-
-Use the following url to add it to unity via package manager:
+Add this Git URL using the Unity Package Manager:
 
 https://github.com/OCB7D2D/UnityAssetExporter.git#upm@master
 
 ![Unity Package Manager](.images/unity-package-manager.png)
 
-### Use specific version
+### Use a specific version
 
-You may also use a specific version by specifying a release:
+Use a release branch to install a specific version, for example:
 
 https://github.com/OCB7D2D/UnityAssetExporter.git#upm@0.9.2
 
-See https://github.com/OCB7D2D/UnityAssetExporter/branches
+See the [available branches](https://github.com/OCB7D2D/UnityAssetExporter/branches).
 
-### Add as dependency to your unity project
+### Add as a dependency to your Unity project
 
-If you want to add this exporter as a dependency to your project,
-you can either do that by using the package manager, or you could
-also just edit/create `Packages/manifest.json` with the following:
+Add the Git URL using the Unity Package Manager, or add it to
+`Packages/manifest.json`:
 
 ```json
 {
   "dependencies": {
-    "ch.ocbnet.unityassetexporter": "https://github.com/OCB7D2D/UnityAssetExporter.git#upm@master",
+    "ch.ocbnet.unityassetexporter": "https://github.com/OCB7D2D/UnityAssetExporter.git#upm@master"
   }
 }
 ```
 
-## Unity3D Asset Bundle Exporter
+## Quick start
 
-Once you have created the asset in any folder, you can start to
-configure it. You mainly need to select or drag&drop all assets
-you want to export into the `Objects` list.
+1. Create an asset via **Assets > Create > Unity3D Bundle**.
+2. Drop the prefabs, textures and other assets you want to export on **Objects**.
+3. Click **Set unity3d resource path** and select a file in the `Resources` folder of
+   your mod.
+4. Click **Export unity3d resource**.
 
-Then "Set unity3d resource path" to where the final bundle should
-be stored. Latest version will make this path relative to make it
-easier to copy your unity project around (at least for me).
+![Inspector with four assets to export](.images/unity-bundle-3d-assets.png)
 
-To export several bundles, select their exporter assets together in the
-Project window and click **Export all unity3d bundles**. Each uses its own
-settings and output path; every selected asset must have a path configured.
+## Documentation
 
-![Selected Assets in Bundle3D](.images/unity-bundle-3d-assets.png)
-
-Alternatively you can enable the incubating feature to just include
-everything under certain folders. For that you need to enable the
-checkmark "Include assets from folders". Now you can also add
-folders directly to the "Objects" list and everything in it will
-be included in the export (fine-tune by toggling recursiveness).
-
-![Selected Assets in Bundle3D](.images/unity-bundle-3d-folders.png)
-
-### Platform Specific Exporting
-
-Unfortunately unity can't build one unity3d bundle for all platforms,
-although most stuff will just work by using the windows specific bundles.
-This is due to windows having three graphics APIs: OpenGL, Vulkan and D3D11.
-These cover all of Linux APIs (OpenGL and Vulkan), but only partially Mac OSX,
-where we have OpenGL and Metal, which is the one API windows doesn't support.
-
-Note that this is only relevant in regard to shaders. Unfortunately most assets
-bundles will probably have "custom" shaders, e.g. even by adding some Material
-using the built-in shaders. Unity will still compile variants for them and try
-to pack them into the asset bundle too. Meaning that metal support is absent.
-
-![Selected Assets in Bundle3D](.images/unity-bundle-3d-platforms.png)
-
-Only solution is to have a separate asset bundles for Mac OSX metal support.
-Building those is easy with the new exporter. Problems arise when trying
-to distribute the different version and I have no easy fix for that.
-
-#### Strip redundant API variants option
-
-When this option is enabled, we will not include redundant APIs in the
-platform specific bundles. Windows bundle will include the three APIs
-it supports (OpenGL, Vulkan, D3D11) and Mac OSX bundle will only contain
-the assets for Metal Graphics API. The resulting asset bundle will be
-suffices with ".metal" instead of ".mac" if only Metal API is included
-in the Mac OSX platform build.
-
-Currently the consensus is that this approach should be safe and only
-Mac Users wanting to use the Metal API need the custom asset bundle.
-Those using OpenGL should be able to use the regular windows bundle.
-
-#### Separate shaders only option
-
-Enabling this option will only include the shaders in the platform
-specific bundle. This is only useful if you load and assign the
-shaders programmatically.
+- [Getting started](Docs/getting-started.md): create and export bundles, and use them
+  in a mod
+- [Options](Docs/options.md): folders, compression, logging and the classic menu
+- [Platforms](Docs/platforms.md): graphics APIs, and what is needed to support Macs
+- [Shader stripping](Docs/shader-stripping.md): leave out shader variants for smaller
+  bundles and faster exports
+- [Troubleshooting](Docs/troubleshooting.md): messages and common problems
 
 ## Changelog
 
@@ -115,6 +60,7 @@ shaders programmatically.
 - Remove the option to append a hash to the name, as it had no effect
 - Show LZ4 as the default compression, as it is used for new bundles
 - Fix missing OpenGL for Linux when exporting Mac and Linux only
+- Split the documentation into several pages, and add more screenshots
 
 ### Version 0.9.2
 
