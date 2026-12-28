@@ -16,7 +16,7 @@ https://github.com/OCB7D2D/UnityAssetExporter.git#upm@master
 
 Use a release branch to install a specific version, for example:
 
-https://github.com/OCB7D2D/UnityAssetExporter.git#upm@0.9.2
+https://github.com/OCB7D2D/UnityAssetExporter.git#upm@0.9.3
 
 See the [available branches](https://github.com/OCB7D2D/UnityAssetExporter/branches).
 
@@ -55,7 +55,7 @@ Add the Git URL using the Unity Package Manager, or add it to
 
 ## Changelog
 
-### Unreleased
+### Version 0.9.3
 
 - Remove the option to append a hash to the name, as it had no effect
 - Show LZ4 as the default compression, as it is used for new bundles
