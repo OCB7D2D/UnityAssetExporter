@@ -1,7 +1,8 @@
 {
-    "name": "ch.ocbnet.unityassetexporter",
-    "displayName": "Unity3D Bundle Exporter",
-    "version": "0.8.1",
     "unity": "2018.3",
+    "version": "0.8.1",
+    "author": { "name": "OCB7D2D" },
+    "name": "ch.ocbnet.unityassetexporter",
+    "displayName": "OCB Unity3D Bundle Exporter",
     "description": "Easily create and export unity3d resource bundles with multiple assets."
 }
