@@ -20,8 +20,8 @@ namespace UnityAssetExporter
 
         private static string[] compressions = new string[]
         {
-            "LZMA (default, best size, but slow load)", // 0
-            "LZ4 (recommended, small and still fast)", // 1
+            "LZMA (best size, but slow load)", // 0
+            "LZ4 (default, small and still fast)", // 1
             "None (largest size and fastest to load)", // 2
         };
 

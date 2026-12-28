@@ -113,6 +113,7 @@ shaders programmatically.
 ### Unreleased
 
 - Remove the option to append a hash to the name, as it had no effect
+- Show LZ4 as the default compression, as it is used for new bundles
 
 ### Version 0.9.2
 
