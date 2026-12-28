@@ -21,9 +21,6 @@ namespace UnityAssetExporter
         public bool CreateDeterministicAssetBundle = true;
 
         [HideInInspector]
-        public bool AppendHashToAssetBundleName = true;
-
-        [HideInInspector]
         public int Compression = 1;
 
         [HideInInspector]
