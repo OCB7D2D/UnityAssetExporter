@@ -444,8 +444,8 @@ namespace UnityAssetExporter
             StripShaderVariants.CompiledShaders = 0;
             StripShaderVariants.StrippedShaders = 0;
 
-            // Create a HashSet to mark APIs we have already exported
-            // Required to avoid exporting the same APIs more than once
+            // Create a HashSet to mark APIs exported by the windows bundle
+            // Other bundles don't need these if redundant APIs are stripped
             HashSet<GraphicsDeviceType> seen = new HashSet<GraphicsDeviceType>();
             if (script.StandaloneWindows) ExportAssetBundle(exports, export,
                 options, BuildTarget.StandaloneWindows64, script, seen);
@@ -457,8 +457,8 @@ namespace UnityAssetExporter
                 export, options, BuildTarget.StandaloneOSX, script, seen,
                 seen.Contains(GraphicsDeviceType.OpenGLCore) ? ".metal" : ".mac");
             if (script.StandaloneLinux && !(script.StripRedundantAPIs && script.StandaloneWindows))
-                ExportAssetBundle(exports, export, options, BuildTarget.StandaloneLinux64,
-                    script, seen, seen.Contains(GraphicsDeviceType.Vulkan) ? ".metal" : ".nix");
+                ExportAssetBundle(exports, export, options,
+                    BuildTarget.StandaloneLinux64, script, seen, ".nix");
 
             if (StripShaderVariants.StrippedShaders + StripShaderVariants.CompiledShaders > 0)
                 Debug.Log($"Compiled {StripShaderVariants.CompiledShaders} Shader"
@@ -601,13 +601,17 @@ namespace UnityAssetExporter
             List<GraphicsDeviceType> types =
                 new List<GraphicsDeviceType>();
             if (SupportsOpenGL(script) && BuildOpenGL(target, script))
-                AddIfNotSeenYet(script, seen, types, GraphicsDeviceType.OpenGLCore);
+                AddIfNotSeenYet(seen, types, GraphicsDeviceType.OpenGLCore);
             if (SupportsVulkan(script) && BuildVulkan(target, script))
-                AddIfNotSeenYet(script, seen, types, GraphicsDeviceType.Vulkan);
+                AddIfNotSeenYet(seen, types, GraphicsDeviceType.Vulkan);
             if (SupportsD3D11(script) && BuildD3D11(target, script))
-                AddIfNotSeenYet(script, seen, types, GraphicsDeviceType.Direct3D11);
+                AddIfNotSeenYet(seen, types, GraphicsDeviceType.Direct3D11);
             if (SupportsMetal(script) && BuildMetal(target, script))
-                AddIfNotSeenYet(script, seen, types, GraphicsDeviceType.Metal);
+                AddIfNotSeenYet(seen, types, GraphicsDeviceType.Metal);
+            // Only the windows bundle is shared with other platforms
+            // E.g. linux can't use the OpenGL variants of a mac bundle
+            if (script.StripRedundantAPIs && target == BuildTarget.StandaloneWindows64)
+                seen.UnionWith(types);
             return types.ToArray();
         }
 
@@ -615,14 +619,10 @@ namespace UnityAssetExporter
         // E.g. we may only want Metal vartiants for OSX, as
         // windows variant already provides Vulkan API
         private void AddIfNotSeenYet(
-            AssetBundleUnity3D script, HashSet<GraphicsDeviceType> seen,
+            HashSet<GraphicsDeviceType> seen,
             List<GraphicsDeviceType> types, GraphicsDeviceType type)
         {
-            if (script.StripRedundantAPIs)
-            {
-                if (seen.Contains(type)) return;
-                seen.Add(type);
-            }
+            if (seen.Contains(type)) return;
             types.Add(type);
         }
 

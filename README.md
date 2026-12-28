@@ -114,6 +114,7 @@ shaders programmatically.
 
 - Remove the option to append a hash to the name, as it had no effect
 - Show LZ4 as the default compression, as it is used for new bundles
+- Fix missing OpenGL for Linux when exporting Mac and Linux only
 
 ### Version 0.9.2
 
