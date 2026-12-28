@@ -110,6 +110,10 @@ shaders programmatically.
 
 ## Changelog
 
+### Unreleased
+
+- Remove the option to append a hash to the name, as it had no effect
+
 ### Version 0.9.2
 
 - Export multiple selected bundles in one operation

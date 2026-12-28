@@ -322,9 +322,6 @@ namespace UnityAssetExporter
             ToggleUI(ref script.CreateDeterministicAssetBundle,
                 "Create Deterministic Asset Bundle");
 
-            ToggleUI(ref script.AppendHashToAssetBundleName,
-                "Append Hash To Asset Bundle Name");
-
             GUILayout.Space(10);
 
             PopupUI(ref script.Compression,
@@ -431,8 +428,6 @@ namespace UnityAssetExporter
 
             if (script.CreateDeterministicAssetBundle) options
                     |= BuildAssetBundleOptions.DeterministicAssetBundle;
-            if (script.AppendHashToAssetBundleName) options
-                    |= BuildAssetBundleOptions.AppendHashToAssetBundleName;
 
             if (script.Compression == 1) options
                     |= BuildAssetBundleOptions.ChunkBasedCompression;
